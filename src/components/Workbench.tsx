@@ -20,7 +20,7 @@ export function Workbench() {
   const [showSolution, setShowSolution] = useState(false);
   const [showRaw, setShowRaw] = useState(false);
 
-  const boot = useCallback(async () => {
+  const boot = useCallback(async (query?: string) => {
     try {
       setReady(false);
       setInitErr(null);
@@ -30,7 +30,7 @@ export function Workbench() {
       const s = getSchema(db);
       setSchema(s);
       setReady(true);
-      setRes(runQuery(db, LESSONS[0].sql, s));
+      setRes(query ? runQuery(db, query, s) : null);
     } catch (e) {
       setInitErr(e instanceof Error ? e.message : "Failed to load SQLite WASM");
     }
@@ -43,7 +43,7 @@ export function Workbench() {
     } catch {
       // ignore localStorage errors
     }
-    boot();
+    boot(LESSONS[0].sql);
     return () => dbRef.current?.close();
   }, [boot]);
 
@@ -96,7 +96,8 @@ export function Workbench() {
         <div className="max-w-md rounded-xl border border-rose-500/40 bg-rose-950/30 p-5 text-center space-y-3">
           <p className="font-semibold text-rose-300">SQLite Engine Error</p>
           <p className="text-xs text-slate-300">{initErr}</p>
-          <button onClick={boot} className="rounded bg-rose-600 px-3 py-1.5 text-xs font-medium text-white">
+          {/* sql.js caches a failed load, so only a page reload can retry it */}
+          <button onClick={() => window.location.reload()} className="rounded bg-rose-600 px-3 py-1.5 text-xs font-medium text-white">
             Retry
           </button>
         </div>
@@ -126,7 +127,7 @@ export function Workbench() {
           </span>
           <button
             type="button"
-            onClick={boot}
+            onClick={() => boot()}
             className="rounded border border-border-subtle bg-bg-tertiary px-2.5 py-1 text-xs text-slate-300 hover:text-white"
           >
             Reset DB
@@ -134,8 +135,8 @@ export function Workbench() {
         </div>
       </header>
 
-      <div className="flex flex-1 overflow-hidden">
-        <aside className="hidden md:flex w-72 shrink-0 flex-col border-r border-border-subtle bg-bg-secondary">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
+        <aside className="flex h-44 w-full shrink-0 flex-col border-b md:h-auto md:w-72 md:border-b-0 md:border-r border-border-subtle bg-bg-secondary">
           <div className="flex gap-1 border-b border-border-subtle p-1.5">
             <button
               type="button"
@@ -206,7 +207,7 @@ export function Workbench() {
           </div>
         </aside>
 
-        <main className="flex flex-1 flex-col overflow-hidden">
+        <main className="flex min-w-0 flex-1 flex-col md:overflow-hidden">
           <section className="shrink-0 border-b border-border-subtle bg-bg-secondary/70 px-4 py-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
